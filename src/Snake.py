@@ -14,31 +14,29 @@ class Snake():
     def __repr__(self):
         return self.body
 
-    def grow(self):
+    def grow(self, last_coord):
         # New appendix is stored at (0, 0) for now
-        self.body.append((0,0))
+        self.body.append(last_coord)
 
     # By convention direction is (row+, col+)
     # direction cannot be (0,0)
-    def move(self, direction):
-        isFirst = True
+    def move(self, direction, grid):
+        # Calculate the new head position
+        (r, c) = self.body[0]
+        new_head_pos = (r + direction[0], c + direction[1])
 
-        old_pos = self.body[0]
+        # Clear last snake body part
+        (l_r, l_c) = self.body[-1]
+        grid[l_r][l_c] = ' '
 
-        for body_part in self.body:
-            if not isFirst:
-                tmp = body_part
-                body_part = old_pos
-                old_pos = tmp
-            else:
-                isFirst = False
+        # Rebuild the snake's body with the new head and the rest of the body (excluding the old tail)
+        self.body = [new_head_pos] + self.body[:-1]
 
-                old_pos = body_part
-                body_part += direction
+        return (l_r, l_c)
 
     # Returns true if colliding with self or walls
     def check_collisions(self, grid):
-        (r, c) = self.body[0]
+        r, c = self.body[0]
 
         if grid[r][c] == '#' or \
             grid[r][c] == '@':
@@ -47,7 +45,9 @@ class Snake():
         return False
 
     def check_fruit_collisiion(self, grid):
-        (r, c) = self.body[0]
+        print(self.body[0])
+
+        r, c = self.body[0]
 
         if grid[r][c] == 'o':
             return True
@@ -58,7 +58,7 @@ class Snake():
     def draw_self(self, grid):
         isFirst = True
 
-        for (r, c) in self.body:
+        for r, c in self.body:
             if not isFirst:
                 grid.set_cell(r, c, SNAKE_BODY_SYMBOL)
             else:

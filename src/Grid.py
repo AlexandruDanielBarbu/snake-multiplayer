@@ -1,7 +1,7 @@
 import pygame
 from settings import MAP_SIZE
 from settings import GRID_CELL_SIZE, GRID_CELL_PADDING
-from settings import WALL, SNAKE
+from settings import WALL, SNAKE, FRUIT
 from settings import OFFSET_X, OFFSET_Y
 
 wall_list = [
@@ -48,6 +48,8 @@ class Grid():
                     pygame.draw.rect(screen, WALL, (sprite_pos_x, sprite_pos_y, GRID_CELL_SIZE - 2 * GRID_CELL_PADDING, GRID_CELL_SIZE - 2 * GRID_CELL_PADDING))
                 elif self.grid[row][col] == 'x' or self.grid[row][col] == '@':
                     pygame.draw.rect(screen, SNAKE, (sprite_pos_x, sprite_pos_y, GRID_CELL_SIZE - 2 * GRID_CELL_PADDING, GRID_CELL_SIZE - 2 * GRID_CELL_PADDING))
+                elif self.grid[row][col] == 'o':
+                    pygame.draw.rect(screen, FRUIT, (sprite_pos_x, sprite_pos_y, GRID_CELL_SIZE - 2 * GRID_CELL_PADDING, GRID_CELL_SIZE - 2 * GRID_CELL_PADDING))
 
 # Testing Grid class
 # snake_map = Grid()
