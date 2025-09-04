@@ -1,9 +1,14 @@
+import random
+
 SNAKE_HEAD_SYMBOL = 'x'
 SNAKE_BODY_SYMBOL = '@'
 
+from settings import MAP_SIZE
 class Snake():
-    def __init__(self, spawn_row, spawn_col):
+    def __init__(self):
         # By convention the first cell in th ebody is the head.
+        spawn_row = random.randint(1, MAP_SIZE)
+        spawn_col = 1
         self.body = [(spawn_row, spawn_col)]
 
     def __repr__(self):
