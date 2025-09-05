@@ -15,7 +15,7 @@ class Snake():
         return self.body
 
     def grow(self, last_coord):
-        # New appendix is stored at (0, 0) for now
+        # Append snake body part to last known coordinates
         self.body.append(last_coord)
 
     # By convention direction is (row+, col+)
@@ -25,31 +25,34 @@ class Snake():
         (r, c) = self.body[0]
         new_head_pos = (r + direction[0], c + direction[1])
 
-        # Clear last snake body part
+        # Clear last snake body part in the map
         (l_r, l_c) = self.body[-1]
         grid[l_r][l_c] = ' '
 
         # Rebuild the snake's body with the new head and the rest of the body (excluding the old tail)
         self.body = [new_head_pos] + self.body[:-1]
 
+        # Return the deleted snake end to use in future grows
         return (l_r, l_c)
 
     # Returns true if colliding with self or walls
     def check_collisions(self, grid):
         r, c = self.body[0]
 
-        if grid[r][c] == '#' or \
-            grid[r][c] == '@':
+        # Check wall collision
+        if grid[r][c] == '#':
             return True
 
+        # Check self collision using coordinates
+        head = self.body[0]
+        for i in range(1, len(self.body)):
+            if self.body[i] == head:
+                return True
         return False
 
-    def check_fruit_collisiion(self, grid):
-        print(self.body[0])
-
-        r, c = self.body[0]
-
-        if grid[r][c] == 'o':
+    # Check fruit collision using coordinates
+    def check_fruit_collisiion(self, fruit_coordinates):
+        if self.body[0] == fruit_coordinates:
             return True
 
         return False
