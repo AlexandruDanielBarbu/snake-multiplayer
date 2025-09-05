@@ -12,16 +12,17 @@ from Fruit import Fruit
 from settings import MAP_SIZE
 
 # TODO Connect to server
-# from settings import SERVER_IP, SERVER_PORT
-# client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-# client.connect((SERVER_IP, SERVER_PORT))
+from settings import SERVER_IP, SERVER_PORT
+client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+client.connect((SERVER_IP, SERVER_PORT))
 
 # TODO Send PASSKEY
-# user_input = sys.stdin.readline().strip()
-# client.send(user_input.encode())
-# print(client.recv(1024).decode())
+user_input = sys.stdin.readline().strip()
+client.send(user_input.encode())
+print(client.recv(1024).decode())
 
 # TODO "Now playing" message
+print('Yow are now playing snake!')
 
 # Initialize game
 pygame.init()
@@ -62,6 +63,8 @@ pygame.time.set_timer(SPAWN_FRUIT, 2 * SECOND)
 
 SCORE = 0
 
+fruits = []
+
 from settings import WHITE, SNAKE, FRUIT, WALL, FPS_VALUE, FRUIT_POINTS, WIN_SCORE
 while True:
     screen.fill(WHITE)
@@ -101,13 +104,14 @@ while True:
                 print('GAME OVER')
                 sys.exit()
 
-            if snake.check_fruit_collisiion(game_grid.grid):
-                snake.grow(last_body_part)
-                SCORE += FRUIT_POINTS
+            for fruit in fruits:
+                if snake.check_fruit_collisiion(fruit):
+                    snake.grow(last_body_part)
+                    SCORE += FRUIT_POINTS
 
-                if SCORE >= WIN_SCORE:
-                    print('YOU WIN!')
-                    sys.exit()
+                    if SCORE >= WIN_SCORE:
+                        print('YOU WIN!')
+                        sys.exit()
 
             snake.draw_self(game_grid)
 
@@ -122,6 +126,7 @@ while True:
             fruit_coords = (fruit_row, fruit_col) = random.choice(available_pos)
 
             fruit = Fruit(fruit_row, fruit_col)
+            fruits.append(fruit_coords)
             fruit.draw_self(game_grid)
     game_grid.draw_self(screen)
     # TODO recv data from server

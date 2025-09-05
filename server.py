@@ -1,17 +1,17 @@
 # Imports
 import sys
-
 sys.path.append('src')
 
 import socket, select
+from enum import Enum
 
 # Server status codes
-class ServerStatus():
-    RUNNING = 0
-    QUIT = 1
-    PAUSE = 2
+class ServerStatus(Enum):
+    RUNNING = 1
+    QUIT = 2
+    PAUSE = 3
 
-SERVER_STATUS = ServerStatus.RUNNING
+SERVER_STATUS = ServerStatus.RUNNING.value
 
 SERVER_COMMANDS = [
     '.exit',  # Used for exit
@@ -32,7 +32,8 @@ inputs = [
 
 from settings import PASSKEY
 print(f'Server is listening on {SERVER_IP}:{SERVER_PORT}')
-while SERVER_STATUS == ServerStatus.RUNNING:
+
+while SERVER_STATUS == ServerStatus.RUNNING.value:
     readable, writable, exceptional = select.select(inputs, [], [])
 
     for fd in readable:
@@ -60,7 +61,7 @@ while SERVER_STATUS == ServerStatus.RUNNING:
                 for sock in inputs:
                     sock.close()
                 inputs.clear()
-                SERVER_STATUS = ServerStatus.QUIT
+                SERVER_STATUS = ServerStatus.QUIT.value
                 break
 
         # Data from a client
