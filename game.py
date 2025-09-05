@@ -3,7 +3,7 @@ import sys
 
 sys.path.append('src')
 
-import socket, pygame, random
+import socket, pygame, random, json
 
 from Grid import Grid
 from Snake import Snake
@@ -11,17 +11,17 @@ from Fruit import Fruit
 
 from settings import MAP_SIZE
 
-# TODO Connect to server
+# Connect to server
 from settings import SERVER_IP, SERVER_PORT
 client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 client.connect((SERVER_IP, SERVER_PORT))
 
-# TODO Send PASSKEY
+# Send PASSKEY
 user_input = sys.stdin.readline().strip()
 client.send(user_input.encode())
 print(client.recv(1024).decode())
 
-# TODO "Now playing" message
+# "Now playing" message
 print('Yow are now playing snake!')
 
 # Initialize game
@@ -37,33 +37,49 @@ fps = pygame.time.Clock()
 
 # Game entities
 game_grid = Grid()
-
 snake = Snake()
-snake.draw_self(game_grid)
 
 # Default snake movement
-move_directions = {
-    'up':    (-1, 0),
-    'down':  (1, 0),
-    'left':  (0, -1),
-    'right': (0, 1)
-}
-
-snake_move_dir = move_directions['right']
 last_pressed_key = pygame.K_d
 
-# User event
+# User events
 SECOND = 1000
 
 MOVE_SNAKE = pygame.USEREVENT + 1
 pygame.time.set_timer(MOVE_SNAKE, 1 * SECOND)
 
-SPAWN_FRUIT = pygame.USEREVENT + 2
-pygame.time.set_timer(SPAWN_FRUIT, 2 * SECOND)
+# SPAWN_FRUIT = pygame.USEREVENT + 2
+# pygame.time.set_timer(SPAWN_FRUIT, 2 * SECOND)
 
 SCORE = 0
 
 fruits = []
+
+def graceful_exit():
+    client.shutdown(socket.SHUT_RDWR)
+    client.close()
+    pygame.quit()
+    sys.exit()
+
+import select
+
+
+recv_buffer = ""
+def receive_messages():
+    global recv_buffer
+    messages = []
+    try:
+        chunk = client.recv(1024).decode()
+        if chunk == '':
+            graceful_exit()  # disconnected
+        recv_buffer += chunk
+        while '\n' in recv_buffer:
+            line, recv_buffer = recv_buffer.split('\n', 1)
+            if line.strip():
+                messages.append(json.loads(line))
+    except BlockingIOError:
+        pass  # no data ready
+    return messages
 
 from settings import WHITE, SNAKE, FRUIT, WALL, FPS_VALUE, FRUIT_POINTS, WIN_SCORE
 while True:
@@ -71,10 +87,9 @@ while True:
 
     for event in pygame.event.get():
         if event.type == pygame.QUIT or (event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE):
-            # TODO close connection
-            pygame.quit()
-            sys.exit()
+            graceful_exit()
 
+        # Capture valid input
         elif event.type == pygame.KEYDOWN:
             if event.key == pygame.K_w or\
                 event.key == pygame.K_a or\
@@ -84,51 +99,33 @@ while True:
                 last_pressed_key = event.key
                 print(last_pressed_key)
 
+        # Send valid input to server
         elif event.type == MOVE_SNAKE:
-            if last_pressed_key == pygame.K_w:
-                snake_move_dir = move_directions['up']
-            elif last_pressed_key == pygame.K_s:
-                snake_move_dir = move_directions['down']
-            elif last_pressed_key == pygame.K_a:
-                snake_move_dir = move_directions['left']
-            elif last_pressed_key == pygame.K_d:
-                snake_move_dir = move_directions['right']
+            client.sendall(f"{last_pressed_key}\n".encode())
 
-            # print(f'last pressed key was {last_pressed_key}')
-            # dr = [key for key, val in move_directions.items() if val == snake_move_dir]
-            # print(f'Snake moving {dr}')
+    # TODO receive snake body and fruit list from server, update grid and render grid
+    messages = receive_messages()
+    for message in messages:
+        if message['type'] == 'good':
+            print('WIN!')
+            graceful_exit()
 
-            last_body_part = snake.move(snake_move_dir, game_grid.grid)
+        elif message['type'] == 'bad':
+            print('LOSE')
+            graceful_exit()
 
-            if snake.check_collisions(game_grid.grid):
-                print('GAME OVER')
-                sys.exit()
-
-            for fruit in fruits:
-                if snake.check_fruit_collisiion(fruit):
-                    snake.grow(last_body_part)
-                    SCORE += FRUIT_POINTS
-
-                    if SCORE >= WIN_SCORE:
-                        print('YOU WIN!')
-                        sys.exit()
-
+        elif message['type'] == 'update':
+            snake.body = [tuple(coord) for coord in message['snake_body']]
+            fruits = [tuple(coord) for coord in message['fruits']]
+            SCORE = message['score']
             snake.draw_self(game_grid)
 
-        elif event.type == SPAWN_FRUIT:
+            for (r, c) in fruits:
+                f = Fruit(r, c)
+                f.draw_self(game_grid)
 
-            available_pos =[]
-            for i in range(1, MAP_SIZE):
-                for j in range(1, MAP_SIZE):
-                    if game_grid.grid[i][j] == ' ':
-                        available_pos.append((i, j))
-
-            fruit_coords = (fruit_row, fruit_col) = random.choice(available_pos)
-
-            fruit = Fruit(fruit_row, fruit_col)
-            fruits.append(fruit_coords)
-            fruit.draw_self(game_grid)
     game_grid.draw_self(screen)
+
     # TODO recv data from server
 
     # TODO client logic here
